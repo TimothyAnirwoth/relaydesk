@@ -31,8 +31,10 @@ API docs: http://localhost:8000/docs
 
 Run checks:
 
-    ruff check .
-    pytest
+    ruff check app tests
+    pytest -q
+
+GitHub Actions runs these lint and test checks automatically for backend changes on pushes to `main` and on pull requests. The API test suite uses an isolated in-memory SQLite database; it does not require a running PostgreSQL service.
 
 ## Authentication endpoints
 
