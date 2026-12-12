@@ -39,8 +39,13 @@ Run checks:
 - `POST /auth/register`: creates a user, a first organisation and an Owner membership in one database transaction.
 - `POST /auth/login`: verifies the password and returns a signed JWT access token.
 - `GET /auth/me`: returns the user represented by a valid Bearer token.
+- `GET /auth/organizations`: lists organisations the authenticated user belongs to.
 
 Passwords are hashed with Argon2. The JWT signing key is read from `AUTH_SECRET_KEY`; replace the development value with a strong random secret before deployment. Access tokens currently expire after 30 minutes by default.
+
+## Team endpoint
+
+- `GET /organizations/{organization_id}/members`: returns the authenticated member's organisation directory, including each member's name, email and organisation role. Membership is verified before the directory is returned.
 
 ## Ticket endpoints
 
