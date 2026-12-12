@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,13 +13,22 @@ class Settings(BaseSettings):
     auth_secret_key: SecretStr = SecretStr(
         "development-only-change-this-secret-before-deployment"
     )
-    access_token_expire_minutes: int = 30
+    access_token_expire_minutes: int = Field(default=30, ge=5, le=1440)
 
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+    @model_validator(mode="after")
+    def require_production_secret(self) -> "Settings":
+        if (
+            self.environment.lower() == "production"
+            and self.auth_secret_key.get_secret_value().startswith("development-only")
+        ):
+            raise ValueError("Set a strong AUTH_SECRET_KEY before running in production")
+        return self
 
 
 @lru_cache
