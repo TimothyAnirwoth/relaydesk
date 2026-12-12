@@ -42,10 +42,28 @@ Run checks:
 
 Passwords are hashed with Argon2. The JWT signing key is read from `AUTH_SECRET_KEY`; replace the development value with a strong random secret before deployment. Access tokens currently expire after 30 minutes by default.
 
+## Ticket endpoints
+
+Ticket endpoints are nested under `/organizations/{organization_id}/tickets`. Every request requires a valid user token and an active membership in the path organisation. The organisation ID is a selector, not proof of access: the API checks membership before returning or changing data.
+
+- Create, list, filter and retrieve tickets.
+- Update status and priority.
+- Assign tickets to an organisation member (Owner/Admin only).
+- Add public replies and internal notes.
+- Read ticket event history.
+
+Statuses: `open`, `in_progress`, `waiting`, `resolved`, `closed`.
+Priorities: `low`, `normal`, `high`, `urgent`.
+
+Internal notes are visible to authenticated organisation members. Any future customer-facing conversation API must filter out messages with `visibility=internal`.
+
 ## Data model
 
 - `users`: global user identities and password hashes
 - `organizations`: customer workspaces
 - `organization_memberships`: the user's role in an organisation (owner, admin or agent)
+- `tickets`: organisation-scoped support requests
+- `ticket_messages`: public replies and internal notes
+- `ticket_events`: append-only ticket activity records
 
-Every organisation-owned record added later must carry an `organization_id`. The API must derive the active organisation from an authenticated membership and enforce that scope server-side.
+Every organisation-owned record carries an `organization_id`. Queries scope records by that ID, and membership is verified server-side before access is granted.
