@@ -25,7 +25,6 @@ def upgrade() -> None:
         sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.UniqueConstraint("email", name="uq_users_email"),
     )
-    op.create_index("ix_users_email", "users", ["email"], unique=True)
 
     op.create_table(
         "organizations",
@@ -36,7 +35,6 @@ def upgrade() -> None:
         sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.UniqueConstraint("slug", name="uq_organizations_slug"),
     )
-    op.create_index("ix_organizations_slug", "organizations", ["slug"], unique=True)
 
     op.create_table(
         "organization_memberships",
@@ -56,7 +54,5 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_index("ix_membership_user_org", table_name="organization_memberships")
     op.drop_table("organization_memberships")
-    op.drop_index("ix_organizations_slug", table_name="organizations")
     op.drop_table("organizations")
-    op.drop_index("ix_users_email", table_name="users")
     op.drop_table("users")
