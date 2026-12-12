@@ -98,3 +98,22 @@ async def login(
 @router.get("/me", response_model=UserResponse, summary="Get the authenticated user")
 async def get_me(current_user: User = Depends(get_current_user)) -> UserResponse:
     return UserResponse.model_validate(current_user)
+
+
+@router.get(
+    "/organizations",
+    response_model=list[OrganizationResponse],
+    summary="List organisations the authenticated user belongs to",
+)
+async def list_my_organizations(
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
+) -> list[OrganizationResponse]:
+    statement = (
+        select(Organization)
+        .join(OrganizationMembership, OrganizationMembership.organization_id == Organization.id)
+        .where(OrganizationMembership.user_id == current_user.id)
+        .order_by(Organization.name)
+    )
+    organizations = (await session.scalars(statement)).all()
+    return [OrganizationResponse.model_validate(item) for item in organizations]
