@@ -12,6 +12,10 @@ A multi-tenant customer support platform for teams to receive, organise, assign 
 - Ticket activity history and operational dashboard.
 - Tenant isolation: organisation members can only access data belonging to their organisation.
 
+## Development quality checks
+
+GitHub Actions runs the backend Ruff lint check and Pytest suite for backend changes on pushes to `main` and pull requests. The tests use an isolated in-memory SQLite database and do not require a hosted database service.
+
 ## Architecture
 
 - **Web:** Next.js, React, TypeScript and Tailwind CSS.
