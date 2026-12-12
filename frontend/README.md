@@ -21,6 +21,8 @@ Open http://localhost:3000. The API defaults to http://localhost:8000; set `API_
 - HttpOnly cookie for the access token; browser JavaScript never reads the JWT
 - Same-origin Next.js API proxy
 - Organisation membership lookup
-- Ticket inbox, search, create, status updates and public replies
+- Ticket inbox, search, create, status updates, assignment and public replies
+- Organisation team directory for assignee selection
+- Private internal notes and recent ticket activity timeline
 
-Customer-facing ticket submission, invitations, assignment controls and internal-note composition remain future milestones.
+Customer-facing ticket submission, invitation delivery and role-management controls remain future milestones. Assignment is enforced by the API: only Owners and Admins can assign tickets.
