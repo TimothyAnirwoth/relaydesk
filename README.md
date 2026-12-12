@@ -2,7 +2,7 @@
 
 A multi-tenant customer support platform for teams to receive, organise, assign and resolve customer requests.
 
-> **Status:** Early development. The API now includes user authentication, organisation onboarding and the first tenant-scoped ticket and conversation workflows. The web client is upcoming.
+> **Status:** Early development. The API now includes user authentication, organisation onboarding and the first tenant-scoped ticket and conversation workflows. The web client now includes an authenticated staff workspace.
 
 ## Product scope
 
@@ -14,7 +14,7 @@ A multi-tenant customer support platform for teams to receive, organise, assign 
 
 ## Architecture
 
-- **Web:** Next.js, React, TypeScript and Tailwind CSS (planned).
+- **Web:** Next.js, React, TypeScript and Tailwind CSS.
 - **API:** Python, FastAPI and Pydantic.
 - **Persistence:** PostgreSQL, SQLAlchemy 2.x and Alembic.
 - **Authentication:** Argon2 password hashing and signed JWT access tokens.
@@ -28,7 +28,7 @@ The API owns business rules and authorization. The browser is never trusted to s
 ```text
 relaydesk/
 ├── backend/       # FastAPI service, models, migrations and tests
-├── frontend/      # Next.js application (upcoming)
+├── frontend/      # Next.js staff workspace
 ├── docs/          # Architecture and development notes
 └── docker-compose.yml
 ```
@@ -42,6 +42,7 @@ relaydesk/
 | POST | `/auth/register` | Create user, organisation and Owner membership | No |
 | POST | `/auth/login` | Exchange credentials for access token | No |
 | GET | `/auth/me` | Return authenticated user | Bearer token |
+| GET | `/auth/organizations` | List the user's organisation memberships | Bearer token |
 | POST | `/organizations/{organization_id}/tickets` | Create ticket | Member |
 | GET | `/organizations/{organization_id}/tickets` | List and filter tickets | Member |
 | GET | `/organizations/{organization_id}/tickets/{ticket_id}` | Retrieve ticket | Member |
@@ -97,3 +98,15 @@ pytest
 ## License
 
 No license has been selected yet. All rights reserved by the repository owner unless a license is added.
+
+
+Start the web client in a second terminal after the API is running:
+
+```bash
+cd frontend
+cp .env.example .env.local
+npm install
+npm run dev
+```
+
+The frontend runs at http://localhost:3000. Its server-side `API_BASE_URL` defaults to http://localhost:8000. Access tokens are held in an HttpOnly cookie and API requests are proxied through Next.js.
