@@ -123,3 +123,23 @@ async def test_ticket_cannot_be_retrieved_through_another_org_scope(
         headers=second_headers,
     )
     assert response.status_code == 404
+
+
+async def test_ticket_assignment_requires_assignee_membership(client: AsyncClient) -> None:
+    first = await create_account(client, "assigner@example.com", "Assigning Workspace")
+    other = await create_account(client, "outsider@example.com", "Different Workspace")
+    headers = {"Authorization": f"Bearer {first['access_token']}"}
+    base_url = f"/organizations/{first['organization']['id']}/tickets"
+
+    created = await client.post(
+        base_url,
+        headers=headers,
+        json={"subject": "Needs an owner", "description": "Please assign this"},
+    )
+    response = await client.patch(
+        f"{base_url}/{created.json()['id']}",
+        headers=headers,
+        json={"assigned_to_id": other["user"]["id"]},
+    )
+
+    assert response.status_code == 422
