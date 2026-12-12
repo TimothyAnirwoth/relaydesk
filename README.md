@@ -2,7 +2,7 @@
 
 A multi-tenant customer support platform for teams to receive, organise, assign and resolve customer requests.
 
-> **Status:** Early development. The repository is being built incrementally; features are not considered complete until implemented and tested.
+> **Status:** Early development. The API foundation and local PostgreSQL setup are committed; database persistence, authentication, ticket workflows and the web client are upcoming.
 
 ## Product scope
 
@@ -14,44 +14,64 @@ A multi-tenant customer support platform for teams to receive, organise, assign 
 
 ## Architecture
 
-RelayDesk is a modular application with a separately deployable web client and API:
-
-- **Web:** Next.js, React, TypeScript and Tailwind CSS.
+- **Web:** Next.js, React, TypeScript and Tailwind CSS (planned).
 - **API:** Python, FastAPI and Pydantic.
-- **Persistence:** PostgreSQL, SQLAlchemy 2.x and Alembic.
-- **Testing:** Pytest for the API; Vitest and Playwright for the web client.
-- **Deployment:** Docker for local services; production hosting will be selected after the application foundation is stable.
+- **Persistence:** PostgreSQL, SQLAlchemy 2.x and Alembic (next milestone).
+- **Testing:** Pytest for the API; Vitest and Playwright for the web client (planned).
+- **Local services:** Docker Compose.
 
-The API owns business rules and authorization. The browser must never be trusted to supply its own permissions or tenant membership. Database access is performed through the API; no Supabase dependency is planned.
+The API owns business rules and authorization. The browser is never trusted to supply permissions or tenant membership. RelayDesk does not use Supabase.
 
 ## Repository layout
 
 ```text
 relaydesk/
 ├── backend/       # FastAPI service
-├── frontend/      # Next.js application (added in a later milestone)
+├── frontend/      # Next.js application (upcoming)
 ├── docs/          # Architecture and development notes
-├── docker-compose.yml
-└── README.md
+└── docker-compose.yml
 ```
 
-## Development status
+## Current API foundation
 
-| Area | Status |
-| --- | --- |
-| Product scope and architecture | Defined |
-| API foundation and health checks | In progress |
-| Database schema and migrations | Planned |
-| Authentication and organisation membership | Planned |
-| Ticket lifecycle and conversations | Planned |
-| Web application | Planned |
-| Automated tests and deployment | Planned |
+The FastAPI application currently exposes:
+- `GET /` — service identity.
+- `GET /health` — process liveness.
+- `GET /ready` — temporary readiness response (database check will be added with persistence).
+
+Interactive API documentation is available at `/docs` in development.
+
+## Run locally
+
+Start PostgreSQL from the repository root:
+
+```bash
+docker compose up -d db
+```
+
+Set up the API:
+
+```bash
+cd backend
+python -m venv .venv
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
+python -m pip install -e ".[dev]"
+uvicorn app.main:app --reload
+```
+
+Run checks from `backend`:
+
+```bash
+ruff check .
+pytest
+```
 
 ## Security principles
 
 1. Every organisation-owned record is scoped to an organisation.
 2. The API derives the authenticated user from a verified credential.
-3. Every operation checks the user's membership and role on the server.
+3. Every operation checks membership and role on the server.
 4. Internal notes are never returned to customers or unauthorized agents.
 5. Secrets are loaded from environment variables and never committed.
 6. Tenant isolation and authorization are covered by automated tests.
