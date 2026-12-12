@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     environment: str = "development"
     cors_origins: list[str] = ["http://localhost:3000"]
+    database_url: str = "postgresql+asyncpg://relaydesk:relaydesk_dev@localhost:5432/relaydesk"
 
     model_config = SettingsConfigDict(
         env_file=".env",
