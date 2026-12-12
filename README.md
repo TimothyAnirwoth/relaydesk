@@ -2,7 +2,7 @@
 
 A multi-tenant customer support platform for teams to receive, organise, assign and resolve customer requests.
 
-> **Status:** Early development. The API now includes user authentication, organisation onboarding and the first tenant-scoped ticket and conversation workflows. The web client now includes an authenticated staff workspace.
+> **Status:** Early development. The API now includes user authentication, organisation onboarding and the first tenant-scoped ticket and conversation workflows. The web client now includes an authenticated staff workspace with ticket assignment, private notes and activity history.
 
 ## Product scope
 
@@ -45,6 +45,7 @@ relaydesk/
 | GET | `/auth/organizations` | List the user's organisation memberships | Bearer token |
 | POST | `/organizations/{organization_id}/tickets` | Create ticket | Member |
 | GET | `/organizations/{organization_id}/tickets` | List and filter tickets | Member |
+| GET | `/organizations/{organization_id}/members` | List organisation team members | Member |
 | GET | `/organizations/{organization_id}/tickets/{ticket_id}` | Retrieve ticket | Member |
 | PATCH | `/organizations/{organization_id}/tickets/{ticket_id}` | Update status, priority or assignment | Member; Owner/Admin for assignment |
 | POST | `/organizations/{organization_id}/tickets/{ticket_id}/messages` | Add reply or internal note | Member |
