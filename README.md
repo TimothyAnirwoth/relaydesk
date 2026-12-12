@@ -2,7 +2,7 @@
 
 A multi-tenant customer support platform for teams to receive, organise, assign and resolve customer requests.
 
-> **Status:** Early development. The FastAPI foundation, PostgreSQL persistence layer and first authentication/onboarding endpoints are committed. Ticket workflows and the web client are upcoming.
+> **Status:** Early development. The API now includes user authentication, organisation onboarding and the first tenant-scoped ticket and conversation workflows. The web client is upcoming.
 
 ## Product scope
 
@@ -40,8 +40,17 @@ relaydesk/
 | GET | `/health` | Process liveness | No |
 | GET | `/ready` | Database readiness | No |
 | POST | `/auth/register` | Create user, organisation and Owner membership | No |
-| POST | `/auth/login` | Exchange email/password for access token | No |
-| GET | `/auth/me` | Return the authenticated user | Bearer token |
+| POST | `/auth/login` | Exchange credentials for access token | No |
+| GET | `/auth/me` | Return authenticated user | Bearer token |
+| POST | `/organizations/{organization_id}/tickets` | Create ticket | Member |
+| GET | `/organizations/{organization_id}/tickets` | List and filter tickets | Member |
+| GET | `/organizations/{organization_id}/tickets/{ticket_id}` | Retrieve ticket | Member |
+| PATCH | `/organizations/{organization_id}/tickets/{ticket_id}` | Update status, priority or assignment | Member; Owner/Admin for assignment |
+| POST | `/organizations/{organization_id}/tickets/{ticket_id}/messages` | Add reply or internal note | Member |
+| GET | `/organizations/{organization_id}/tickets/{ticket_id}/messages` | Read conversation | Member |
+| GET | `/organizations/{organization_id}/tickets/{ticket_id}/events` | Read activity history | Member |
+
+Ticket statuses: `open`, `in_progress`, `waiting`, `resolved`, `closed`. Priorities: `low`, `normal`, `high`, `urgent`.
 
 Interactive API documentation is available at `/docs` in development.
 
@@ -77,10 +86,11 @@ pytest
 
 1. Every organisation-owned record is scoped to an organisation.
 2. The API derives the authenticated user from a verified credential.
-3. Every operation checks membership and role on the server.
-4. Internal notes are never returned to customers or unauthorized agents.
-5. Secrets are loaded from environment variables and never committed.
-6. Tenant isolation and authorization are covered by automated tests.
+3. Every ticket operation verifies organisation membership server-side.
+4. Only Owners and Admins can assign tickets, and assignees must belong to that organisation.
+5. Internal notes are staff-only; customer-facing endpoints must explicitly exclude them.
+6. Secrets are loaded from environment variables and never committed.
+7. Tenant isolation and authorization are covered by automated tests.
 
 **Deployment warning:** replace the development JWT secret with a long, random secret before deploying. Never use the example secret in production.
 
