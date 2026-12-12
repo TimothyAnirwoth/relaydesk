@@ -2,7 +2,7 @@
 
 A multi-tenant customer support platform for teams to receive, organise, assign and resolve customer requests.
 
-> **Status:** Early development. The API foundation and local PostgreSQL setup are committed; database persistence, authentication, ticket workflows and the web client are upcoming.
+> **Status:** Early development. The FastAPI foundation, PostgreSQL persistence layer and first authentication/onboarding endpoints are committed. Ticket workflows and the web client are upcoming.
 
 ## Product scope
 
@@ -16,8 +16,9 @@ A multi-tenant customer support platform for teams to receive, organise, assign 
 
 - **Web:** Next.js, React, TypeScript and Tailwind CSS (planned).
 - **API:** Python, FastAPI and Pydantic.
-- **Persistence:** PostgreSQL, SQLAlchemy 2.x and Alembic (next milestone).
-- **Testing:** Pytest for the API; Vitest and Playwright for the web client (planned).
+- **Persistence:** PostgreSQL, SQLAlchemy 2.x and Alembic.
+- **Authentication:** Argon2 password hashing and signed JWT access tokens.
+- **Testing:** Pytest and HTTPX; isolated SQLite database for API tests.
 - **Local services:** Docker Compose.
 
 The API owns business rules and authorization. The browser is never trusted to supply permissions or tenant membership. RelayDesk does not use Supabase.
@@ -26,37 +27,42 @@ The API owns business rules and authorization. The browser is never trusted to s
 
 ```text
 relaydesk/
-├── backend/       # FastAPI service
+├── backend/       # FastAPI service, models, migrations and tests
 ├── frontend/      # Next.js application (upcoming)
 ├── docs/          # Architecture and development notes
 └── docker-compose.yml
 ```
 
-## Current API foundation
+## API endpoints
 
-The FastAPI application currently exposes:
-- `GET /` — service identity.
-- `GET /health` — process liveness.
-- `GET /ready` — temporary readiness response (database check will be added with persistence).
+| Method | Endpoint | Purpose | Authentication |
+|---|---|---|---|
+| GET | `/health` | Process liveness | No |
+| GET | `/ready` | Database readiness | No |
+| POST | `/auth/register` | Create user, organisation and Owner membership | No |
+| POST | `/auth/login` | Exchange email/password for access token | No |
+| GET | `/auth/me` | Return the authenticated user | Bearer token |
 
 Interactive API documentation is available at `/docs` in development.
 
 ## Run locally
 
-Start PostgreSQL from the repository root:
+From the repository root, copy `.env.example` to `backend/.env`, then start PostgreSQL:
 
 ```bash
+cp .env.example backend/.env
 docker compose up -d db
 ```
 
-Set up the API:
+Set up and run the API:
 
 ```bash
 cd backend
 python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
+# Windows PowerShell: .venv\\Scripts\\Activate.ps1
 # macOS/Linux: source .venv/bin/activate
 python -m pip install -e ".[dev]"
+alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
@@ -75,6 +81,8 @@ pytest
 4. Internal notes are never returned to customers or unauthorized agents.
 5. Secrets are loaded from environment variables and never committed.
 6. Tenant isolation and authorization are covered by automated tests.
+
+**Deployment warning:** replace the development JWT secret with a long, random secret before deploying. Never use the example secret in production.
 
 ## License
 
