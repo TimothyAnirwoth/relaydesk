@@ -10,6 +10,11 @@ FastAPI service for RelayDesk. The API owns authentication, authorization, tenan
 
 ## Setup
 
+From the repository root, copy the example environment file into the backend directory and start PostgreSQL:
+
+    cp .env.example backend/.env
+    docker compose up -d db
+
 From this directory, create and activate a virtual environment, then install the project and development dependencies:
 
     python -m venv .venv
@@ -17,16 +22,9 @@ From this directory, create and activate a virtual environment, then install the
     # macOS/Linux: source .venv/bin/activate
     python -m pip install -e ".[dev]"
 
-Copy the repository root .env.example to .env, then start PostgreSQL from the repository root:
-
-    docker compose up -d db
-
-Apply database migrations from the backend directory:
+Apply database migrations and run the API:
 
     alembic upgrade head
-
-Run the API:
-
     uvicorn app.main:app --reload
 
 API docs: http://localhost:8000/docs
@@ -36,10 +34,18 @@ Run checks:
     ruff check .
     pytest
 
-## Initial data model
+## Authentication endpoints
 
-- users: global user identities and password hashes
-- organizations: customer workspaces
-- organization_memberships: the user's role in an organisation (owner, admin or agent)
+- `POST /auth/register`: creates a user, a first organisation and an Owner membership in one database transaction.
+- `POST /auth/login`: verifies the password and returns a signed JWT access token.
+- `GET /auth/me`: returns the user represented by a valid Bearer token.
 
-Every organisation-owned record added later must carry an organization_id. The API must derive the active organisation from an authenticated membership and enforce that scope server-side.
+Passwords are hashed with Argon2. The JWT signing key is read from `AUTH_SECRET_KEY`; replace the development value with a strong random secret before deployment. Access tokens currently expire after 30 minutes by default.
+
+## Data model
+
+- `users`: global user identities and password hashes
+- `organizations`: customer workspaces
+- `organization_memberships`: the user's role in an organisation (owner, admin or agent)
+
+Every organisation-owned record added later must carry an `organization_id`. The API must derive the active organisation from an authenticated membership and enforce that scope server-side.
