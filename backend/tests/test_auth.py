@@ -17,6 +17,28 @@ async def register_user(client: AsyncClient) -> dict:
     return response
 
 
+async def test_user_can_list_their_organisations(client: AsyncClient) -> None:
+    account = await register_user(client)
+    headers = {"Authorization": f"Bearer {account['access_token']}"}
+
+    response = await client.get("/auth/organizations", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {
+            "id": account["organization"]["id"],
+            "name": "Acme Support",
+            "slug": account["organization"]["slug"],
+        }
+    ]
+
+
+async def test_organisation_list_requires_authentication(client: AsyncClient) -> None:
+    response = await client.get("/auth/organizations")
+
+    assert response.status_code == 401
+
+
 async def test_register_creates_owner_and_returns_access_token(client: AsyncClient) -> None:
     response = await register_user(client)
 
