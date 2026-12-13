@@ -41,6 +41,9 @@ class Ticket(Base):
     assigned_to_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    requester_name: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    requester_email: Mapped[str | None] = mapped_column(String(320), nullable=True, index=True)
+    access_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)
     subject: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="open")
@@ -67,9 +70,11 @@ class TicketMessage(Base):
     ticket_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("tickets.id", ondelete="CASCADE"), nullable=False
     )
-    author_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    author_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=True
     )
+    author_name: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    author_email: Mapped[str | None] = mapped_column(String(320), nullable=True)
     body: Mapped[str] = mapped_column(Text, nullable=False)
     visibility: Mapped[str] = mapped_column(String(20), nullable=False, default="public")
     created_at: Mapped[datetime] = mapped_column(
