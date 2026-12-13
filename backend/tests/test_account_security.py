@@ -4,6 +4,7 @@ from sqlalchemy import select
 
 from app.main import app
 from app.models.email_outbox import EmailOutbox
+from app.services.email_outbox import decrypt_email_body
 
 
 async def register(client, email="account-security@example.com"):
@@ -25,7 +26,7 @@ async def latest_email_body():
         message = await session.scalar(
             select(EmailOutbox).order_by(EmailOutbox.created_at.desc())
         )
-        return message.body if message else ""
+        return decrypt_email_body(message.body) if message else ""
 
 
 def token_from_email(body: str) -> str:
