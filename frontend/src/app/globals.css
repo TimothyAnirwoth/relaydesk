@@ -26,3 +26,16 @@
 
 .header-actions{display:flex;align-items:center;gap:12px}.portal-link{display:inline-flex;align-items:center;gap:6px;color:#526176;text-decoration:none;font-size:13px;font-weight:650}.portal-link svg{width:15px;height:15px}.portal-link:hover{color:#2868e8}
 @media(max-width:640px){.header-actions{gap:8px}.portal-link{font-size:11px}}
+
+/* Visually hidden customer-form honeypot: accessible to simple bots, not users. */
+.honeypot {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
