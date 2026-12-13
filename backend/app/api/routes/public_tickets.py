@@ -57,6 +57,8 @@ async def submit_customer_ticket(
     payload: CustomerTicketCreate,
     session: AsyncSession = Depends(get_db_session),
 ) -> CustomerTicketCreated:
+    if payload.website.strip():
+        raise HTTPException(status_code=422, detail="Unable to process request")
     organization = await session.scalar(
         select(Organization).where(Organization.slug == organization_slug)
     )
