@@ -93,7 +93,7 @@ ruff check .
 pytest
 ```
 
-## Security principles
+## Email notifications\n\nThe API can send plain-text ticket notifications through any compatible SMTP service. Set `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM_EMAIL` in `backend/.env`; add `SMTP_USERNAME` and `SMTP_PASSWORD` when authentication is required. SMTP is optional in local development. Internal notes and customer access tokens are never included in notification emails. Delivery currently uses FastAPI background tasks, not a durable queue; see the [backend documentation](backend/README.md#email-notifications) for production limitations.\n\n## Security principles
 
 1. Every organisation-owned record is scoped to an organisation.
 2. The API derives the authenticated user from a verified credential.
@@ -103,7 +103,7 @@ pytest
 6. Customer ticket access tokens are random, returned once and stored only as SHA-256 hashes.
 6. Public ticket creation and customer replies have per-IP rate limits; customer submission forms include a honeypot; auth and public ticket responses use no-store caching and security headers.
 7. Secrets are loaded from environment variables and never committed.
-8. Tenant isolation, customer-token access and rate limits are covered by automated tests.
+9. Tenant isolation, customer-token access, rate limits and notification visibility rules are covered by automated tests.
 
 **Deployment warning:** replace the development JWT secret with a long, random secret before deploying. Never use the example secret in production. The current rate limiter uses in-process memory; multi-worker or multi-replica deployments must use shared Redis storage or equivalent rate limiting at a trusted ingress.
 
