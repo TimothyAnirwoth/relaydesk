@@ -13,6 +13,7 @@ from app import models  # noqa: F401
 
 @pytest_asyncio.fixture
 async def client() -> AsyncIterator[AsyncClient]:
+    app.state.limiter._storage.reset()
     engine = create_async_engine(
         "sqlite+aiosqlite:///:memory:",
         connect_args={"check_same_thread": False},
