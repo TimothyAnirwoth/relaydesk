@@ -82,27 +82,6 @@ async def create_ticket(
     add_event(session, organization_id, ticket.id, current_user.id, "ticket_created")
     await session.commit()
     await session.refresh(ticket)
-    if (
-        "assigned_to_id" in changes
-        and ticket.assigned_to_id is not None
-        and ticket.assigned_to_id != previous_assignee_id
-    ):
-        assignee = await session.scalar(
-            select(User).where(User.id == ticket.assigned_to_id, User.is_active.is_(True))
-        )
-        organization = await session.get(Organization, organization_id)
-        if assignee is not None:
-            background_tasks.add_task(
-                send_email,
-                assignee.email,
-                f"Ticket assigned to you: {ticket.subject}",
-                (
-                    f"You have been assigned ticket {ticket.id} in "
-                    f"{organization.name if organization else 'your workspace'}.\n\n"
-                    f"Subject: {ticket.subject}\n\n"
-                    "Open RelayDesk to review the request."
-                ),
-            )
     return ticket
 
 
@@ -181,6 +160,27 @@ async def update_ticket(
 
     await session.commit()
     await session.refresh(ticket)
+    if (
+        "assigned_to_id" in changes
+        and ticket.assigned_to_id is not None
+        and ticket.assigned_to_id != previous_assignee_id
+    ):
+        assignee = await session.scalar(
+            select(User).where(User.id == ticket.assigned_to_id, User.is_active.is_(True))
+        )
+        organization = await session.get(Organization, organization_id)
+        if assignee is not None:
+            background_tasks.add_task(
+                send_email,
+                assignee.email,
+                f"Ticket assigned to you: {ticket.subject}",
+                (
+                    f"You have been assigned ticket {ticket.id} in "
+                    f"{organization.name if organization else 'your workspace'}.\n\n"
+                    f"Subject: {ticket.subject}\n\n"
+                    "Open RelayDesk to review the request."
+                ),
+            )
     return ticket
 
 
