@@ -46,7 +46,7 @@ export default function CustomerSupportPage() {
       const created = await request<Ticket & { access_token: string }>(
         `/api/backend/public/organizations/${slug}/tickets`,
         undefined,
-        { method: "POST", body: JSON.stringify({ requester_name: name, requester_email: email, subject, description }) },
+        { method: "POST", body: JSON.stringify({ requester_name: name, requester_email: email, website: String(new FormData(event.currentTarget).get("website") ?? ""), subject, description }) },
       );
       setTicket(created);
       setToken(created.access_token);
@@ -106,7 +106,7 @@ export default function CustomerSupportPage() {
       <section className="customer-panel">
         {!ticket ? <>
           <div className="customer-intro"><small>CUSTOMER SUPPORT</small><h1>How can we help?</h1><p>Send your request to the support team. You can return later to follow up using your private ticket access details.</p></div>
-          <form className="customer-form" onSubmit={submit}>
+          <form className="customer-form" onSubmit={submit}><div className="honeypot" aria-hidden="true"><label>Leave this field empty<input name="website" tabIndex={-1} autoComplete="off"/></label></div>
             <label>Your name<input required minLength={2} maxLength={160} value={name} onChange={e=>setName(e.target.value)} placeholder="Your full name"/></label>
             <label>Email address<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>
             <label>Subject<input required minLength={1} maxLength={200} value={subject} onChange={e=>setSubject(e.target.value)} placeholder="What do you need help with?"/></label>
