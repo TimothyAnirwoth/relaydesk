@@ -2,10 +2,11 @@ import hashlib
 import secrets
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.rate_limit import limiter
 from app.db.session import get_db_session
 from app.models.membership import OrganizationMembership
 from app.models.organization import Organization
@@ -48,7 +49,9 @@ async def get_customer_ticket(
     response_model=CustomerTicketCreated,
     status_code=status.HTTP_201_CREATED,
 )
+@limiter.limit("5/minute")
 async def submit_customer_ticket(
+    request: Request,
     organization_slug: str,
     payload: CustomerTicketCreate,
     session: AsyncSession = Depends(get_db_session),
@@ -134,7 +137,9 @@ async def list_customer_messages(
     response_model=MessageResponse,
     status_code=status.HTTP_201_CREATED,
 )
+@limiter.limit("10/minute")
 async def reply_to_customer_ticket(
+    request: Request,
     ticket_id: UUID,
     payload: CustomerMessageCreate,
     x_ticket_access_token: str | None = Header(default=None),
