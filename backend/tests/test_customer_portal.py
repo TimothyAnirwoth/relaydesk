@@ -81,12 +81,6 @@ async def test_customer_cannot_see_internal_notes(client: AsyncClient) -> None:
     account = await create_workspace(client)
     headers = {"Authorization": f"Bearer {account['access_token']}"}
     org_id = account["organization"]["id"]
-    staff_ticket = await client.post(
-        f"/organizations/{org_id}/tickets",
-        headers=headers,
-        json={"subject": "Internal visibility", "description": "Customer needs assistance."},
-    )
-    ticket_id = staff_ticket.json()["id"]
     public = await client.post(
         f"/public/organizations/{account['organization']['slug']}/tickets",
         json={
