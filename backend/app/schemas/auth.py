@@ -47,8 +47,21 @@ class OrganizationResponse(BaseModel):
     slug: str
 
 
+class EmailTokenRequest(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+
+
+class EmailRequest(BaseModel):
+    email: EmailStr
+
+
+class PasswordResetRequest(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+    new_password: Password
+
+
 class AuthResponse(BaseModel):
-    access_token: str
+    access_token: str | None = None
     token_type: str = "bearer"
     user: UserResponse
     organization: OrganizationResponse | None = None
