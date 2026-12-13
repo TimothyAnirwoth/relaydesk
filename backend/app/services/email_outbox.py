@@ -4,7 +4,7 @@ import logging
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from cryptography.fernet import Fernet
 
@@ -60,16 +60,16 @@ async def deliver_one_email(session_factory) -> bool:
             select(EmailOutbox)
             .where(
                 or_(
-                    (
-                        EmailOutbox.status.in_(["pending", "failed"])
-                        & (EmailOutbox.available_at <= now)
+                    and_(
+                        EmailOutbox.status.in_(["pending", "failed"]),
+                        EmailOutbox.available_at <= now,
+                        EmailOutbox.attempts < 8,
                     ),
-                    (
-                        (EmailOutbox.status == "sending")
-                        & (EmailOutbox.locked_at < stale_lock)
+                    and_(
+                        EmailOutbox.status == "sending",
+                        EmailOutbox.locked_at < stale_lock,
                     ),
-                ),
-                EmailOutbox.attempts < 8,
+                )
             )
             .order_by(EmailOutbox.created_at.asc())
             .limit(1)
@@ -78,6 +78,12 @@ async def deliver_one_email(session_factory) -> bool:
         message = await session.scalar(statement)
         if message is None:
             return False
+        if message.status == "sending" and message.attempts >= 8:
+            message.status = "dead"
+            message.locked_at = None
+            message.last_error = "Worker lease expired after maximum delivery attempts"
+            await session.commit()
+            return True
         body = decrypt_email_body(message.body)
         message.status = "sending"
         message.locked_at = now
