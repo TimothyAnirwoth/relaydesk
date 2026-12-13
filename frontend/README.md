@@ -1,6 +1,6 @@
 # RelayDesk Web
 
-Next.js staff workspace for RelayDesk.
+Next.js staff workspace and customer portal for RelayDesk.
 
 ## Run locally
 
@@ -15,7 +15,7 @@ npm run dev
 
 Open http://localhost:3000. The API defaults to http://localhost:8000; set `API_BASE_URL` to the backend's server-side URL. Do not expose it through a `NEXT_PUBLIC_` variable.
 
-## M5 functionality
+## Staff workspace
 
 - Sign in and register an organisation
 - HttpOnly cookie for the access token; browser JavaScript never reads the JWT
@@ -25,4 +25,10 @@ Open http://localhost:3000. The API defaults to http://localhost:8000; set `API_
 - Organisation team directory for assignee selection
 - Private internal notes and recent ticket activity timeline
 
-Customer-facing ticket submission, invitation delivery and role-management controls remain future milestones. Assignment is enforced by the API: only Owners and Admins can assign tickets.
+## Customer portal
+
+Open the workspace and use **Customer portal** to open the public request page for your organisation. Share `/support/{organisation-slug}` with customers. Customers can submit a request, save the one-time ticket access token, return with their ticket ID and token, view public replies, and send follow-up messages. The Next.js proxy forwards customer token authentication without requiring a staff login.
+
+The access token is only shown after submission. There is no email delivery or token recovery yet, so customers must save the token. Internal notes are never exposed through the public portal.
+
+Invitations and role-management controls remain future milestones. Assignment is enforced by the API: only Owners and Admins can assign tickets.
