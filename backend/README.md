@@ -62,7 +62,16 @@ Ticket endpoints are nested under `/organizations/{organization_id}/tickets`. Ev
 Statuses: `open`, `in_progress`, `waiting`, `resolved`, `closed`.
 Priorities: `low`, `normal`, `high`, `urgent`.
 
-Internal notes are visible to authenticated organisation members. Any future customer-facing conversation API must filter out messages with `visibility=internal`.
+Internal notes are visible to authenticated organisation members. Customer-facing message queries explicitly filter to messages with `visibility=public`.
+
+## Customer portal
+
+- `POST /public/organizations/{organization_slug}/tickets`: accept a customer request without a staff account. Returns the ticket ID and a one-time random access token.
+- `GET /public/tickets/{ticket_id}`: retrieve ticket status using the `X-Ticket-Access-Token` header.
+- `GET /public/tickets/{ticket_id}/messages`: retrieve public conversation messages only.
+- `POST /public/tickets/{ticket_id}/messages`: add a customer reply while the ticket is open or waiting.
+
+Only a SHA-256 hash of the customer access token is stored. The raw token is returned once at ticket creation and must be kept by the customer. Customer endpoints never return internal notes. Email delivery and token recovery are not implemented yet; the portal displays the token so it can be saved securely. Apply the new migration with `alembic upgrade head`.
 
 ## Data model
 
