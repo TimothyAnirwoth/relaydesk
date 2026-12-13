@@ -2,13 +2,14 @@
 
 A multi-tenant customer support platform for teams to receive, organise, assign and resolve customer requests.
 
-> **Status:** Early development. The API now includes user authentication, organisation onboarding and the first tenant-scoped ticket and conversation workflows. The web client now includes an authenticated staff workspace with ticket assignment, private notes and activity history.
+> **Status:** Early development. The API now includes user authentication, organisation onboarding and the first tenant-scoped ticket and conversation workflows. The web client includes an authenticated staff workspace and a customer-facing support portal with token-based ticket tracking and public replies.
 
 ## Product scope
 
 - Organisation workspaces with Owner, Admin and Agent roles.
 - Ticket inbox with status, priority, assignment and filtering.
-- Customer conversations and private internal notes.
+- Customer ticket submission, token-based tracking and public replies.
+- Staff conversations, private internal notes and activity history.
 - Ticket activity history and operational dashboard.
 - Tenant isolation: organisation members can only access data belonging to their organisation.
 
@@ -32,7 +33,7 @@ The API owns business rules and authorization. The browser is never trusted to s
 ```text
 relaydesk/
 ├── backend/       # FastAPI service, models, migrations and tests
-├── frontend/      # Next.js staff workspace
+├── frontend/      # Next.js staff workspace and customer portal
 ├── docs/          # Architecture and development notes
 └── docker-compose.yml
 ```
@@ -55,6 +56,10 @@ relaydesk/
 | POST | `/organizations/{organization_id}/tickets/{ticket_id}/messages` | Add reply or internal note | Member |
 | GET | `/organizations/{organization_id}/tickets/{ticket_id}/messages` | Read conversation | Member |
 | GET | `/organizations/{organization_id}/tickets/{ticket_id}/events` | Read activity history | Member |
+| POST | `/public/organizations/{organization_slug}/tickets` | Submit a customer request | No; returns a one-time access token |
+| GET | `/public/tickets/{ticket_id}` | Track a customer ticket | Ticket access token |
+| GET | `/public/tickets/{ticket_id}/messages` | Read public replies | Ticket access token |
+| POST | `/public/tickets/{ticket_id}/messages` | Send a customer reply | Ticket access token |
 
 Ticket statuses: `open`, `in_progress`, `waiting`, `resolved`, `closed`. Priorities: `low`, `normal`, `high`, `urgent`.
 
@@ -94,7 +99,8 @@ pytest
 2. The API derives the authenticated user from a verified credential.
 3. Every ticket operation verifies organisation membership server-side.
 4. Only Owners and Admins can assign tickets, and assignees must belong to that organisation.
-5. Internal notes are staff-only; customer-facing endpoints must explicitly exclude them.
+5. Internal notes are staff-only; customer-facing message queries return only public messages.
+6. Customer ticket access tokens are random, returned once and stored only as SHA-256 hashes.
 6. Secrets are loaded from environment variables and never committed.
 7. Tenant isolation and authorization are covered by automated tests.
 
