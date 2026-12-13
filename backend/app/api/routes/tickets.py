@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -10,7 +10,7 @@ from app.models.membership import OrganizationMembership
 from app.models.organization import Organization
 from app.models.ticket import Ticket, TicketEvent, TicketMessage
 from app.models.user import User
-from app.services.email import send_email
+from app.services.email_outbox import enqueue_email
 from app.schemas.tickets import (
     MessageCreate,
     MessageResponse,
@@ -119,7 +119,6 @@ async def update_ticket(
     organization_id: UUID,
     ticket_id: UUID,
     payload: TicketUpdate,
-    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     membership: OrganizationMembership = Depends(get_organization_membership),
     session: AsyncSession = Depends(get_db_session),
@@ -158,8 +157,6 @@ async def update_ticket(
                 f"{old_value or 'unassigned'} -> {value or 'unassigned'}",
             )
 
-    await session.commit()
-    await session.refresh(ticket)
     if (
         "assigned_to_id" in changes
         and ticket.assigned_to_id is not None
@@ -170,8 +167,8 @@ async def update_ticket(
         )
         organization = await session.get(Organization, organization_id)
         if assignee is not None:
-            background_tasks.add_task(
-                send_email,
+            await enqueue_email(
+                session,
                 assignee.email,
                 f"Ticket assigned to you: {ticket.subject}",
                 (
@@ -181,6 +178,8 @@ async def update_ticket(
                     "Open RelayDesk to review the request."
                 ),
             )
+    await session.commit()
+    await session.refresh(ticket)
     return ticket
 
 
@@ -210,11 +209,9 @@ async def add_ticket_message(
         current_user.id,
         "internal_note_added" if payload.visibility == "internal" else "reply_added",
     )
-    await session.commit()
-    await session.refresh(message)
     if payload.visibility == "public" and ticket.requester_email:
-        background_tasks.add_task(
-            send_email,
+        await enqueue_email(
+            session,
             ticket.requester_email,
             f"New reply to your support request: {ticket.subject}",
             (
@@ -223,6 +220,8 @@ async def add_ticket_message(
                 "Use your saved ticket ID and access token to view the conversation."
             ),
         )
+    await session.commit()
+    await session.refresh(message)
     return message
 
 
