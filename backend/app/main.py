@@ -1,3 +1,6 @@
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.responses import Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,11 +14,29 @@ from app.api.routes.public_tickets import router as public_tickets_router
 from app.api.routes.tickets import router as tickets_router
 from app.core.config import settings
 from app.core.rate_limit import limiter
+from app.services.email_worker import run_email_worker
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    worker_task = None
+    if settings.smtp_host:
+        worker_task = asyncio.create_task(run_email_worker())
+    try:
+        yield
+    finally:
+        if worker_task is not None:
+            worker_task.cancel()
+            try:
+                await worker_task
+            except asyncio.CancelledError:
+                pass
+
 
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     description="Multi-tenant customer support platform API.",
+    lifespan=lifespan,
     docs_url="/docs" if settings.environment != "production" else None,
     redoc_url="/redoc" if settings.environment != "production" else None,
 )
