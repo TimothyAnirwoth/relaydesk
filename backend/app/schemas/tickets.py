@@ -14,6 +14,7 @@ MessageText = Annotated[str, StringConstraints(strip_whitespace=True, min_length
 class CustomerTicketCreate(BaseModel):
     requester_name: ShortText = Field(max_length=160)
     requester_email: EmailStr
+    website: str = Field(default="", max_length=200)
     subject: ShortText = Field(max_length=200)
     description: MessageText
 
