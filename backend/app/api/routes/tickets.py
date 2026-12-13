@@ -1,14 +1,16 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_current_user, get_organization_membership
 from app.db.session import get_db_session
 from app.models.membership import OrganizationMembership
+from app.models.organization import Organization
 from app.models.ticket import Ticket, TicketEvent, TicketMessage
 from app.models.user import User
+from app.services.email import send_email
 from app.schemas.tickets import (
     MessageCreate,
     MessageResponse,
@@ -80,6 +82,27 @@ async def create_ticket(
     add_event(session, organization_id, ticket.id, current_user.id, "ticket_created")
     await session.commit()
     await session.refresh(ticket)
+    if (
+        "assigned_to_id" in changes
+        and ticket.assigned_to_id is not None
+        and ticket.assigned_to_id != previous_assignee_id
+    ):
+        assignee = await session.scalar(
+            select(User).where(User.id == ticket.assigned_to_id, User.is_active.is_(True))
+        )
+        organization = await session.get(Organization, organization_id)
+        if assignee is not None:
+            background_tasks.add_task(
+                send_email,
+                assignee.email,
+                f"Ticket assigned to you: {ticket.subject}",
+                (
+                    f"You have been assigned ticket {ticket.id} in "
+                    f"{organization.name if organization else 'your workspace'}.\n\n"
+                    f"Subject: {ticket.subject}\n\n"
+                    "Open RelayDesk to review the request."
+                ),
+            )
     return ticket
 
 
@@ -117,12 +140,14 @@ async def update_ticket(
     organization_id: UUID,
     ticket_id: UUID,
     payload: TicketUpdate,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     membership: OrganizationMembership = Depends(get_organization_membership),
     session: AsyncSession = Depends(get_db_session),
 ) -> Ticket:
     ticket = await get_scoped_ticket(session, organization_id, ticket_id)
     changes = payload.model_dump(exclude_unset=True)
+    previous_assignee_id = ticket.assigned_to_id
 
     if "assigned_to_id" in changes:
         if membership.role not in {"owner", "admin"}:
@@ -164,6 +189,7 @@ async def add_ticket_message(
     organization_id: UUID,
     ticket_id: UUID,
     payload: MessageCreate,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     membership: OrganizationMembership = Depends(get_organization_membership),
     session: AsyncSession = Depends(get_db_session),
@@ -186,6 +212,17 @@ async def add_ticket_message(
     )
     await session.commit()
     await session.refresh(message)
+    if payload.visibility == "public" and ticket.requester_email:
+        background_tasks.add_task(
+            send_email,
+            ticket.requester_email,
+            f"New reply to your support request: {ticket.subject}",
+            (
+                f"{current_user.full_name} replied to your support request "
+                f"(ticket {ticket.id}).\n\n{message.body}\n\n"
+                "Use your saved ticket ID and access token to view the conversation."
+            ),
+        )
     return message
 
 
