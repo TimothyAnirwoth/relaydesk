@@ -10,15 +10,21 @@ export async function proxyToApi(
   method: "GET" | "POST" | "PATCH" = "GET",
 ) {
   const isPublicPortal = path.startsWith("/public/");
+  const isPublicAuth = [
+    "/auth/verify-email",
+    "/auth/resend-verification",
+    "/auth/forgot-password",
+    "/auth/reset-password",
+  ].includes(path);
   const token = (await cookies()).get(ACCESS_COOKIE)?.value;
-  if (!isPublicPortal && !token) {
+  if (!isPublicPortal && !isPublicAuth && !token) {
     return NextResponse.json({ detail: "Not authenticated" }, { status: 401 });
   }
 
   const url = new URL(path, API);
   url.search = req.nextUrl.search;
   const headers = new Headers();
-  if (token && !isPublicPortal) headers.set("Authorization", `Bearer ${token}`);
+  if (token && !isPublicPortal && !isPublicAuth) headers.set("Authorization", `Bearer ${token}`);
   const ticketAccessToken = req.headers.get("x-ticket-access-token");
   if (isPublicPortal && ticketAccessToken) {
     headers.set("X-Ticket-Access-Token", ticketAccessToken);
