@@ -2,7 +2,7 @@ import hashlib
 import secrets
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,7 +12,7 @@ from app.models.membership import OrganizationMembership
 from app.models.organization import Organization
 from app.models.ticket import Ticket, TicketEvent, TicketMessage
 from app.models.user import User
-from app.services.email import send_email
+from app.services.email_outbox import enqueue_email
 from app.schemas.tickets import (
     CustomerMessageCreate,
     CustomerTicketCreate,
@@ -76,7 +76,6 @@ async def get_customer_ticket(
 async def submit_customer_ticket(
     request: Request,
     response: Response,
-    background_tasks: BackgroundTasks,
     organization_slug: str,
     payload: CustomerTicketCreate,
     session: AsyncSession = Depends(get_db_session),
@@ -117,8 +116,6 @@ async def submit_customer_ticket(
             details="Customer submitted a request",
         )
     )
-    await session.commit()
-    await session.refresh(ticket)
     recipients = await staff_notification_emails(session, organization.id)
     email_body = (
         f"A new customer request was submitted to {organization.name}.\n\n"
@@ -127,9 +124,11 @@ async def submit_customer_ticket(
         f"{ticket.description}\n\nOpen RelayDesk to review and assign this request."
     )
     for recipient in recipients:
-        background_tasks.add_task(
-            send_email, recipient, f"New support request: {ticket.subject}", email_body
+        await enqueue_email(
+            session, recipient, f"New support request: {ticket.subject}", email_body
         )
+    await session.commit()
+    await session.refresh(ticket)
     return CustomerTicketCreated(
         id=ticket.id,
         subject=ticket.subject,
@@ -214,8 +213,6 @@ async def reply_to_customer_ticket(
                 details="Customer replied to the request",
             )
         )
-    await session.commit()
-    await session.refresh(message)
     recipients = await staff_notification_emails(
         session, ticket.organization_id, ticket.assigned_to_id
     )
@@ -224,7 +221,9 @@ async def reply_to_customer_ticket(
         f"{message.body}\n\nOpen RelayDesk to respond."
     )
     for recipient in recipients:
-        background_tasks.add_task(
-            send_email, recipient, f"Customer replied: {ticket.subject}", email_body
+        await enqueue_email(
+            session, recipient, f"Customer replied: {ticket.subject}", email_body
         )
+    await session.commit()
+    await session.refresh(message)
     return message
