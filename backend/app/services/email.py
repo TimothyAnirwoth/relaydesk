@@ -1,12 +1,8 @@
 import asyncio
-import logging
 import smtplib
 from email.message import EmailMessage
 
 from app.core.config import settings
-
-logger = logging.getLogger(__name__)
-
 
 def _deliver_email(recipient: str, subject: str, body: str) -> None:
     message = EmailMessage()
@@ -38,12 +34,7 @@ def _authenticate_and_send(server: smtplib.SMTP, message: EmailMessage) -> None:
 
 
 async def send_email(recipient: str, subject: str, body: str) -> None:
-    """Send one plain-text email; safely skip when SMTP is not configured."""
+    """Send one plain-text email; raises on failure so the outbox can retry."""
     if not settings.smtp_host:
-        logger.info("Email skipped because SMTP_HOST is not configured: %s", subject)
-        return
-    try:
-        await asyncio.to_thread(_deliver_email, recipient, subject, body)
-    except (OSError, smtplib.SMTPException):
-        # Notification delivery must not turn a successfully saved ticket into an API error.
-        logger.exception("Could not deliver RelayDesk notification to %s", recipient)
+        raise RuntimeError("SMTP_HOST is not configured")
+    await asyncio.to_thread(_deliver_email, recipient, subject, body)
