@@ -188,7 +188,6 @@ async def add_ticket_message(
     organization_id: UUID,
     ticket_id: UUID,
     payload: MessageCreate,
-    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     membership: OrganizationMembership = Depends(get_organization_membership),
     session: AsyncSession = Depends(get_db_session),
