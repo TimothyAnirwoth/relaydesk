@@ -18,7 +18,7 @@ async def register_user(client: AsyncClient) -> dict:
 
 
 async def test_user_can_list_their_organisations(client: AsyncClient) -> None:
-    account = await register_user(client)
+    account = (await register_user(client)).json()
     headers = {"Authorization": f"Bearer {account['access_token']}"}
 
     response = await client.get("/auth/organizations", headers=headers)
