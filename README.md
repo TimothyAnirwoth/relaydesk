@@ -15,7 +15,7 @@ A multi-tenant customer support platform for teams to receive, organise, assign 
 
 ## Development quality checks
 
-GitHub Actions runs the backend Ruff lint check and Pytest suite for backend changes on pushes to `main` and pull requests. The tests use an isolated in-memory SQLite database and do not require a hosted database service.
+GitHub Actions runs backend Ruff and Pytest checks, PostgreSQL migration upgrade/downgrade verification, and frontend TypeScript, ESLint and production-build checks. Backend API tests use an isolated in-memory SQLite database; a separate CI job validates migrations against PostgreSQL 16.
 
 ## Architecture
 
