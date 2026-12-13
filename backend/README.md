@@ -38,12 +38,16 @@ GitHub Actions runs these lint and test checks automatically for backend changes
 
 ## Authentication endpoints
 
-- `POST /auth/register`: creates a user, a first organisation and an Owner membership in one database transaction.
-- `POST /auth/login`: verifies the password and returns a signed JWT access token.
+- `POST /auth/register`: creates a user, a first organisation and an Owner membership in one database transaction. When email verification is enabled, it sends a one-time verification link and does not issue a session yet.
+- `POST /auth/login`: verifies the password and returns a signed JWT access token; production accounts must be verified first.
+- `POST /auth/verify-email`: consumes a one-time email verification token.
+- `POST /auth/resend-verification`: requests another verification email without disclosing whether an account exists.
+- `POST /auth/forgot-password`: requests a one-time password reset link using a generic response.
+- `POST /auth/reset-password`: consumes a reset token and changes the password.
 - `GET /auth/me`: returns the user represented by a valid Bearer token.
 - `GET /auth/organizations`: lists organisations the authenticated user belongs to.
 
-Passwords are hashed with Argon2. The JWT signing key is read from `AUTH_SECRET_KEY`; replace the development value with a strong random secret before deployment. Access tokens currently expire after 30 minutes by default.
+Passwords are hashed with Argon2. Account verification and password-reset tokens are random, expire after 24 hours and one hour respectively, are single-use, and are stored only as SHA-256 hashes. The JWT signing key is read from `AUTH_SECRET_KEY`; replace the development value with a strong random secret before deployment. Production configuration must set `REQUIRE_EMAIL_VERIFICATION=true` and `FRONTEND_BASE_URL` to the public HTTPS frontend origin. Access tokens expire after 30 minutes by default.
 
 ## Team endpoint
 
@@ -81,7 +85,7 @@ RelayDesk sends plain-text notifications for new customer requests, customer rep
 
 Configure SMTP_HOST, SMTP_PORT, SMTP_FROM_EMAIL, and (when required) SMTP_USERNAME / SMTP_PASSWORD. By default, port 587 with STARTTLS is used. For implicit TLS, set SMTP_USE_SSL=true and SMTP_STARTTLS=false. Leave SMTP_HOST blank to disable delivery during local development; notification attempts are logged and ticket workflows continue normally.
 
-Notifications are dispatched using FastAPI background tasks after the database transaction commits. This keeps SMTP latency out of the main request path, but it is not a durable queue: a process crash can lose a pending notification, and delivery failures are logged rather than retried. Before production use at scale, move dispatch to a persistent queue/outbox with retries and delivery tracking. Configure valid sender credentials and domain authentication (SPF/DKIM/DMARC) with the chosen SMTP provider.
+Email messages are inserted into the PostgreSQL `email_outbox` table in the same transaction as the ticket or account event. A lifespan-managed worker claims rows with `SELECT FOR UPDATE SKIP LOCKED`, sends them through the SMTP adapter, and records sent/failed/dead state. Failed messages retry with exponential backoff up to eight attempts. The worker starts only when `SMTP_HOST` is configured; without SMTP, messages remain pending. This is a durable database-backed queue, but delivery is at-least-once: an ambiguous provider response or process crash can cause a duplicate email. Monitor failed/dead rows and SMTP errors. Configure valid sender credentials and domain authentication (SPF/DKIM/DMARC).
 
 ## Data model
 
@@ -91,5 +95,7 @@ Notifications are dispatched using FastAPI background tasks after the database t
 - `tickets`: organisation-scoped support requests
 - `ticket_messages`: public replies and internal notes
 - `ticket_events`: append-only ticket activity records
+- `email_outbox`: durable outbound email queue and delivery state
+- `auth_tokens`: hashed, expiring email-verification and password-reset tokens
 
 Every organisation-owned record carries an `organization_id`. Queries scope records by that ID, and membership is verified server-side before access is granted.
