@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from cryptography.fernet import Fernet
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -34,8 +35,19 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def require_production_secret(self) -> "Settings":
-        if self.environment.lower() == "production" and not self.outbox_encryption_key.get_secret_value():
-            raise ValueError("Set OUTBOX_ENCRYPTION_KEY before running in production")
+        if self.environment.lower() == "production":
+            if len(self.auth_secret_key.get_secret_value()) < 32:
+                raise ValueError("AUTH_SECRET_KEY must contain at least 32 characters")
+            if not self.outbox_encryption_key.get_secret_value():
+                raise ValueError("Set OUTBOX_ENCRYPTION_KEY before running in production")
+            try:
+                Fernet(self.outbox_encryption_key.get_secret_value().encode("ascii"))
+            except (ValueError, UnicodeEncodeError):
+                raise ValueError("OUTBOX_ENCRYPTION_KEY must be a valid Fernet key") from None
+            if not self.smtp_host:
+                raise ValueError("SMTP_HOST must be configured in production")
+            if not self.frontend_base_url.startswith("https://"):
+                raise ValueError("FRONTEND_BASE_URL must use HTTPS in production")
         if self.environment.lower() == "production" and not self.require_email_verification:
             raise ValueError("EMAIL_VERIFICATION_REQUIRED must be enabled in production")
         if (
