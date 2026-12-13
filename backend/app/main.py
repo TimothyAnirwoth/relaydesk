@@ -2,8 +2,8 @@ import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.responses import Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
@@ -15,6 +15,7 @@ from app.api.routes.tickets import router as tickets_router
 from app.core.config import settings
 from app.core.rate_limit import limiter
 from app.services.email_worker import run_email_worker
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -51,6 +52,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-Ticket-Access-Token"],
 )
+
 
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next) -> Response:
