@@ -71,9 +71,17 @@ Internal notes are visible to authenticated organisation members. Customer-facin
 - `GET /public/tickets/{ticket_id}/messages`: retrieve public conversation messages only.
 - `POST /public/tickets/{ticket_id}/messages`: add a customer reply while the ticket is open or waiting.
 
-Only a SHA-256 hash of the customer access token is stored. The raw token is returned once at ticket creation and must be kept by the customer. Customer endpoints never return internal notes. Email delivery and token recovery are not implemented yet; the portal displays the token so it can be saved securely. Apply the new migration with `alembic upgrade head`.
+Only a SHA-256 hash of the customer access token is stored. The raw token is returned once at ticket creation and must be kept by the customer. Customer endpoints never return internal notes. The portal displays the token so it can be saved securely; email notifications do not contain the access token.
 
 Public ticket submissions are limited to 5 requests per minute per client IP, and customer replies are limited to 10 per minute. The customer form also includes a hidden honeypot field to reject basic automated form submissions. The API also adds anti-sniffing, frame-denial and referrer-policy headers; authentication and public-ticket responses are marked `Cache-Control: no-store`. The current rate limiter uses in-process memory and is intended for a single API process. Before running multiple workers or replicas, configure shared Redis-backed rate limiting or equivalent limits at a trusted ingress. Ensure the ASGI server is configured to trust forwarded client IP headers only from your actual reverse proxy; do not trust arbitrary client-supplied forwarding headers.
+
+## Email notifications
+
+RelayDesk sends plain-text notifications for new customer requests, customer replies, public staff replies and ticket assignments. Internal notes never trigger customer email. SMTP is an adapter configured through environment variables, so the application workflow does not depend on a specific email vendor.
+
+Configure SMTP_HOST, SMTP_PORT, SMTP_FROM_EMAIL, and (when required) SMTP_USERNAME / SMTP_PASSWORD. By default, port 587 with STARTTLS is used. For implicit TLS, set SMTP_USE_SSL=true and SMTP_STARTTLS=false. Leave SMTP_HOST blank to disable delivery during local development; notification attempts are logged and ticket workflows continue normally.
+
+Notifications are dispatched using FastAPI background tasks after the database transaction commits. This keeps SMTP latency out of the main request path, but it is not a durable queue: a process crash can lose a pending notification, and delivery failures are logged rather than retried. Before production use at scale, move dispatch to a persistent queue/outbox with retries and delivery tracking. Configure valid sender credentials and domain authentication (SPF/DKIM/DMARC) with the chosen SMTP provider.
 
 ## Data model
 
