@@ -101,7 +101,7 @@ pytest
 4. Only Owners and Admins can assign tickets, and assignees must belong to that organisation.
 5. Internal notes are staff-only; customer-facing message queries return only public messages.
 6. Customer ticket access tokens are random, returned once and stored only as SHA-256 hashes.
-6. Public ticket creation and customer replies have per-IP rate limits; auth and public ticket responses use no-store caching and security headers.
+6. Public ticket creation and customer replies have per-IP rate limits; customer submission forms include a honeypot; auth and public ticket responses use no-store caching and security headers.
 7. Secrets are loaded from environment variables and never committed.
 8. Tenant isolation, customer-token access and rate limits are covered by automated tests.
 
