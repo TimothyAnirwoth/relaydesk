@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     smtp_port: int = Field(default=587, ge=1, le=65535)
     smtp_username: str = ""
     smtp_password: SecretStr = SecretStr("")
+    outbox_encryption_key: SecretStr = SecretStr("")
     smtp_from_email: str = "RelayDesk <no-reply@localhost>"
     smtp_starttls: bool = True
     smtp_use_ssl: bool = False
@@ -33,6 +34,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def require_production_secret(self) -> "Settings":
+        if self.environment.lower() == "production" and not self.outbox_encryption_key.get_secret_value():
+            raise ValueError("Set OUTBOX_ENCRYPTION_KEY before running in production")
         if self.environment.lower() == "production" and not self.require_email_verification:
             raise ValueError("EMAIL_VERIFICATION_REQUIRED must be enabled in production")
         if (
