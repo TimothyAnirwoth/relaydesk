@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes.auth import router as auth_router
 from app.api.routes.health import router as health_router
 from app.api.routes.members import router as members_router
+from app.api.routes.public_tickets import router as public_tickets_router
 from app.api.routes.tickets import router as tickets_router
 from app.core.config import settings
 
@@ -20,13 +21,14 @@ app.add_middleware(
     allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "X-Ticket-Access-Token"],
 )
 
 app.include_router(health_router)
 app.include_router(auth_router)
 app.include_router(tickets_router)
 app.include_router(members_router)
+app.include_router(public_tickets_router)
 
 
 @app.get("/", include_in_schema=False)
