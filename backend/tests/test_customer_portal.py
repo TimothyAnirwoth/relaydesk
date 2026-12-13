@@ -156,3 +156,21 @@ async def test_customer_ticket_submission_is_rate_limited(client: AsyncClient) -
 
     assert [response.status_code for response in responses[:5]] == [201] * 5
     assert responses[5].status_code == 429
+
+async def test_public_ticket_responses_include_security_headers(client: AsyncClient) -> None:
+    account = await create_workspace(client)
+    response = await client.post(
+        f"/public/organizations/{account['organization']['slug']}/tickets",
+        json={
+            "requester_name": "Jamie Customer",
+            "requester_email": "jamie@example.com",
+            "subject": "Security header check",
+            "description": "Checking response headers.",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["referrer-policy"] == "no-referrer"
