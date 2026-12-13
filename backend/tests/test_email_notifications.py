@@ -2,7 +2,7 @@ from sqlalchemy import select
 
 from app.main import app
 from app.models.email_outbox import EmailOutbox
-from app.services.email_outbox import deliver_one_email
+from app.services.email_outbox import decrypt_email_body, deliver_one_email
 
 
 async def create_account(client):
@@ -47,7 +47,7 @@ async def test_new_customer_ticket_is_transactionally_queued(client) -> None:
     assert len(rows) == 1
     assert rows[0].recipient == account["user"]["email"]
     assert "New support request" in rows[0].subject
-    assert ticket["access_token"] not in rows[0].body
+    assert ticket["access_token"] not in decrypt_email_body(rows[0].body)
     assert rows[0].status == "pending"
 
 
@@ -65,7 +65,7 @@ async def test_customer_reply_is_queued_for_staff(client) -> None:
     assert len(rows) == 2
     assert rows[-1].recipient == account["user"]["email"]
     assert "Customer replied" in rows[-1].subject
-    assert "I still cannot sign in." in rows[-1].body
+    assert "I still cannot sign in." in decrypt_email_body(rows[-1].body)
 
 
 async def test_only_public_staff_replies_are_queued_for_customer(client) -> None:
@@ -94,8 +94,8 @@ async def test_only_public_staff_replies_are_queued_for_customer(client) -> None
     rows = await outbox_rows()
     assert len(rows) == 2
     assert rows[-1].recipient == "customer@example.com"
-    assert "We are investigating." in rows[-1].body
-    assert "Internal note" not in rows[-1].body
+    assert "We are investigating." in decrypt_email_body(rows[-1].body)
+    assert "Internal note" not in decrypt_email_body(rows[-1].body)
 
 
 async def test_ticket_assignment_is_queued_for_assignee(client) -> None:
