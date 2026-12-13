@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import { LifeBuoy, Send, ArrowLeft, ShieldCheck } from "lucide-react";
 
 type Ticket = { id: string; subject: string; description: string; status: string; created_at: string };
@@ -101,7 +102,7 @@ export default function CustomerSupportPage() {
 
   return (
     <main className="customer-portal">
-      <header className="customer-topbar"><a href="/" className="customer-brand"><LifeBuoy/> relaydesk</a><span><ShieldCheck size={15}/> Secure customer support</span></header>
+      <header className="customer-topbar"><Link href="/" className="customer-brand"><LifeBuoy/> relaydesk</Link><span><ShieldCheck size={15}/> Secure customer support</span></header>
       <section className="customer-panel">
         {!ticket ? <>
           <div className="customer-intro"><small>CUSTOMER SUPPORT</small><h1>How can we help?</h1><p>Send your request to the support team. You can return later to follow up using your private ticket access details.</p></div>
