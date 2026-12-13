@@ -1,13 +1,39 @@
+import base64
+import hashlib
 import logging
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from cryptography.fernet import Fernet
+
+from app.core.config import settings
 
 from app.models.email_outbox import EmailOutbox
 
 logger = logging.getLogger(__name__)
+
+
+def _cipher() -> Fernet:
+    configured = settings.outbox_encryption_key.get_secret_value()
+    if configured:
+        key = configured.encode("ascii")
+    else:
+        # Development fallback only. Production startup requires a separate key.
+        digest = hashlib.sha256(
+            settings.auth_secret_key.get_secret_value().encode("utf-8")
+        ).digest()
+        key = base64.urlsafe_b64encode(digest)
+    return Fernet(key)
+
+
+def encrypt_email_body(body: str) -> str:
+    return _cipher().encrypt(body.encode("utf-8")).decode("ascii")
+
+
+def decrypt_email_body(encrypted_body: str) -> str:
+    return _cipher().decrypt(encrypted_body.encode("ascii")).decode("utf-8")
 
 
 async def enqueue_email(
@@ -17,7 +43,9 @@ async def enqueue_email(
     body: str,
 ) -> UUID:
     """Persist an email in the same transaction as the business event."""
-    message = EmailOutbox(recipient=recipient, subject=subject, body=body)
+    message = EmailOutbox(
+        recipient=recipient, subject=subject, body=encrypt_email_body(body)
+    )
     session.add(message)
     await session.flush()
     return message.id
@@ -55,7 +83,8 @@ async def deliver_one_email(session_factory) -> bool:
         message.attempts += 1
         await session.commit()
         message_id = message.id
-        recipient, subject, body = message.recipient, message.subject, message.body
+        recipient, subject = message.recipient, message.subject
+        body = decrypt_email_body(message.body)
 
     try:
         from app.services.email import send_email
