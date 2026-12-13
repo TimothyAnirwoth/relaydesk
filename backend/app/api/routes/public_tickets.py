@@ -178,7 +178,6 @@ async def list_customer_messages(
 async def reply_to_customer_ticket(
     request: Request,
     response: Response,
-    background_tasks: BackgroundTasks,
     ticket_id: UUID,
     payload: CustomerMessageCreate,
     x_ticket_access_token: str | None = Header(default=None),
