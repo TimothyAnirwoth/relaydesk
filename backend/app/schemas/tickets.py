@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
 TicketStatus = Literal["open", "in_progress", "waiting", "resolved", "closed"]
 TicketPriority = Literal["low", "normal", "high", "urgent"]
@@ -13,7 +13,7 @@ MessageText = Annotated[str, StringConstraints(strip_whitespace=True, min_length
 
 class CustomerTicketCreate(BaseModel):
     requester_name: ShortText = Field(max_length=160)
-    requester_email: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=320)]
+    requester_email: EmailStr
     subject: ShortText = Field(max_length=200)
     description: MessageText
 
