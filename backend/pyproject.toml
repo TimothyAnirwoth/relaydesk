@@ -19,6 +19,7 @@ dependencies = [
   "PyJWT>=2.9,<3.0",
   "email-validator>=2.2,<3.0",
   "slowapi>=0.1.9,<1.0",
+  "cryptography>=42,<46",
 ]
 
 [project.optional-dependencies]
