@@ -14,6 +14,13 @@ class Settings(BaseSettings):
         "development-only-change-this-secret-before-deployment"
     )
     access_token_expire_minutes: int = Field(default=30, ge=5, le=1440)
+    smtp_host: str = ""
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_username: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_from_email: str = "RelayDesk <no-reply@localhost>"
+    smtp_starttls: bool = True
+    smtp_use_ssl: bool = False
 
     model_config = SettingsConfigDict(
         env_file=".env",
