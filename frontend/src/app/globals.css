@@ -23,3 +23,6 @@
 .customer-error{padding:12px;border-radius:8px;background:#fff0ef;color:#b42318;font-size:13px}.customer-footer{text-align:center;color:#98a2b3;font-size:12px;padding:25px}
 .customer-panel .status{font-size:11px}
 @media(max-width:640px){.customer-portal{padding:0 14px 24px}.customer-topbar{height:64px}.customer-topbar>span{font-size:11px}.customer-panel{margin:24px auto 0;padding:23px 18px}.customer-intro h1{font-size:25px}.customer-return form{grid-template-columns:1fr}}
+
+.header-actions{display:flex;align-items:center;gap:12px}.portal-link{display:inline-flex;align-items:center;gap:6px;color:#526176;text-decoration:none;font-size:13px;font-weight:650}.portal-link svg{width:15px;height:15px}.portal-link:hover{color:#2868e8}
+@media(max-width:640px){.header-actions{gap:8px}.portal-link{font-size:11px}}
