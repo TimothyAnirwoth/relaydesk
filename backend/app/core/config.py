@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     smtp_starttls: bool = True
     smtp_use_ssl: bool = False
     email_poll_interval_seconds: int = Field(default=5, ge=1, le=300)
+    require_email_verification: bool = False
+    frontend_base_url: str = "http://localhost:3000"
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -31,6 +33,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def require_production_secret(self) -> "Settings":
+        if self.environment.lower() == "production" and not self.require_email_verification:
+            raise ValueError("EMAIL_VERIFICATION_REQUIRED must be enabled in production")
         if (
             self.environment.lower() == "production"
             and self.auth_secret_key.get_secret_value().startswith("development-only")
