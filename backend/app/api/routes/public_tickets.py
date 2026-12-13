@@ -2,8 +2,8 @@ import hashlib
 import secrets
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
-from sqlalchemy import select
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, Response, status
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.rate_limit import limiter
@@ -11,6 +11,8 @@ from app.db.session import get_db_session
 from app.models.membership import OrganizationMembership
 from app.models.organization import Organization
 from app.models.ticket import Ticket, TicketEvent, TicketMessage
+from app.models.user import User
+from app.services.email import send_email
 from app.schemas.tickets import (
     CustomerMessageCreate,
     CustomerTicketCreate,
@@ -20,6 +22,27 @@ from app.schemas.tickets import (
 )
 
 router = APIRouter(prefix="/public", tags=["customer portal"])
+
+
+async def staff_notification_emails(
+    session: AsyncSession,
+    organization_id: UUID,
+    assigned_to_id: UUID | None = None,
+) -> list[str]:
+    conditions = [OrganizationMembership.role.in_(["owner", "admin"])]
+    if assigned_to_id is not None:
+        conditions.append(OrganizationMembership.user_id == assigned_to_id)
+    result = await session.scalars(
+        select(User.email)
+        .join(OrganizationMembership, OrganizationMembership.user_id == User.id)
+        .where(
+            OrganizationMembership.organization_id == organization_id,
+            or_(*conditions),
+            User.is_active.is_(True),
+        )
+        .distinct()
+    )
+    return list(result.all())
 
 
 def token_hash(token: str) -> str:
@@ -53,6 +76,7 @@ async def get_customer_ticket(
 async def submit_customer_ticket(
     request: Request,
     response: Response,
+    background_tasks: BackgroundTasks,
     organization_slug: str,
     payload: CustomerTicketCreate,
     session: AsyncSession = Depends(get_db_session),
@@ -95,6 +119,17 @@ async def submit_customer_ticket(
     )
     await session.commit()
     await session.refresh(ticket)
+    recipients = await staff_notification_emails(session, organization.id)
+    email_body = (
+        f"A new customer request was submitted to {organization.name}.\n\n"
+        f"Ticket: {ticket.id}\nSubject: {ticket.subject}\n"
+        f"From: {ticket.requester_name} <{ticket.requester_email}>\n\n"
+        f"{ticket.description}\n\nOpen RelayDesk to review and assign this request."
+    )
+    for recipient in recipients:
+        background_tasks.add_task(
+            send_email, recipient, f"New support request: {ticket.subject}", email_body
+        )
     return CustomerTicketCreated(
         id=ticket.id,
         subject=ticket.subject,
@@ -144,6 +179,7 @@ async def list_customer_messages(
 async def reply_to_customer_ticket(
     request: Request,
     response: Response,
+    background_tasks: BackgroundTasks,
     ticket_id: UUID,
     payload: CustomerMessageCreate,
     x_ticket_access_token: str | None = Header(default=None),
@@ -180,4 +216,15 @@ async def reply_to_customer_ticket(
         )
     await session.commit()
     await session.refresh(message)
+    recipients = await staff_notification_emails(
+        session, ticket.organization_id, ticket.assigned_to_id
+    )
+    email_body = (
+        f"The customer replied to ticket {ticket.id}: {ticket.subject}\n\n"
+        f"{message.body}\n\nOpen RelayDesk to respond."
+    )
+    for recipient in recipients:
+        background_tasks.add_task(
+            send_email, recipient, f"Customer replied: {ticket.subject}", email_body
+        )
     return message
