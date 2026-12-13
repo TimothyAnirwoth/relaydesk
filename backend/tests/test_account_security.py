@@ -3,9 +3,7 @@ from urllib.parse import parse_qs, urlparse
 from sqlalchemy import select
 
 from app.main import app
-from app.models.auth_token import AuthToken
 from app.models.email_outbox import EmailOutbox
-from app.models.user import User
 
 
 async def register(client, email="account-security@example.com"):
