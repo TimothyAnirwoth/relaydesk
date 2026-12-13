@@ -11,6 +11,30 @@ ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1
 MessageText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=10000)]
 
 
+class CustomerTicketCreate(BaseModel):
+    requester_name: ShortText = Field(max_length=160)
+    requester_email: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=320)]
+    subject: ShortText = Field(max_length=200)
+    description: MessageText
+
+
+class CustomerMessageCreate(BaseModel):
+    body: MessageText
+
+
+class CustomerTicketResponse(BaseModel):
+    id: UUID
+    subject: str
+    description: str
+    status: TicketStatus
+    created_at: datetime
+    updated_at: datetime
+
+
+class CustomerTicketCreated(CustomerTicketResponse):
+    access_token: str
+
+
 class TicketCreate(BaseModel):
     subject: ShortText = Field(max_length=200)
     description: MessageText
@@ -29,6 +53,8 @@ class TicketResponse(BaseModel):
     id: UUID
     organization_id: UUID
     created_by_id: UUID
+    requester_name: str | None = None
+    requester_email: str | None = None
     assigned_to_id: UUID | None
     subject: str
     description: str
@@ -48,7 +74,9 @@ class MessageResponse(BaseModel):
 
     id: UUID
     ticket_id: UUID
-    author_id: UUID
+    author_id: UUID | None
+    author_name: str | None = None
+    author_email: str | None = None
     body: str
     visibility: MessageVisibility
     created_at: datetime
