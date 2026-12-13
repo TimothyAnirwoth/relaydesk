@@ -23,6 +23,8 @@ class CustomerMessageCreate(BaseModel):
 
 
 class CustomerTicketResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: UUID
     subject: str
     description: str
