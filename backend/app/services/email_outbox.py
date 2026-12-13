@@ -78,13 +78,13 @@ async def deliver_one_email(session_factory) -> bool:
         message = await session.scalar(statement)
         if message is None:
             return False
+        body = decrypt_email_body(message.body)
         message.status = "sending"
         message.locked_at = now
         message.attempts += 1
         await session.commit()
         message_id = message.id
         recipient, subject = message.recipient, message.subject
-        body = decrypt_email_body(message.body)
 
     try:
         from app.services.email import send_email
