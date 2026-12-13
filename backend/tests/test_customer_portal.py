@@ -138,3 +138,21 @@ async def test_customer_cannot_reply_after_ticket_is_resolved(client: AsyncClien
         json={"body": "One more question."},
     )
     assert reply.status_code == 409
+
+async def test_customer_ticket_submission_is_rate_limited(client: AsyncClient) -> None:
+    account = await create_workspace(client)
+    endpoint = f"/public/organizations/{account['organization']['slug']}/tickets"
+    payload = {
+        "requester_name": "Jamie Customer",
+        "requester_email": "jamie@example.com",
+        "subject": "A support request",
+        "description": "Please help with this issue.",
+    }
+
+    responses = [
+        await client.post(endpoint, json={**payload, "subject": f"Request {index}"})
+        for index in range(6)
+    ]
+
+    assert [response.status_code for response in responses[:5]] == [201] * 5
+    assert responses[5].status_code == 429
