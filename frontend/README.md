@@ -32,3 +32,7 @@ Open the workspace and use **Customer portal** to open the public request page f
 The access token is only shown after submission. There is no email delivery or token recovery yet, so customers must save the token. Internal notes are never exposed through the public portal.
 
 Invitations and role-management controls remain future milestones. Assignment is enforced by the API: only Owners and Admins can assign tickets.
+
+## Continuous integration
+
+GitHub Actions runs the frontend quality checks when frontend files change. The pipeline installs dependencies, runs the TypeScript compiler, checks ESLint, and creates a production build. See `.github/workflows/frontend-ci.yml` in the repository root.
