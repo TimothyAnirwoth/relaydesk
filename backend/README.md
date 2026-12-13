@@ -73,6 +73,8 @@ Internal notes are visible to authenticated organisation members. Customer-facin
 
 Only a SHA-256 hash of the customer access token is stored. The raw token is returned once at ticket creation and must be kept by the customer. Customer endpoints never return internal notes. Email delivery and token recovery are not implemented yet; the portal displays the token so it can be saved securely. Apply the new migration with `alembic upgrade head`.
 
+Public ticket submissions are limited to 5 requests per minute per client IP, and customer replies are limited to 10 per minute. The API also adds anti-sniffing, frame-denial and referrer-policy headers; authentication and public-ticket responses are marked `Cache-Control: no-store`. The current rate limiter uses in-process memory and is intended for a single API process. Before running multiple workers or replicas, configure shared Redis-backed rate limiting or equivalent limits at a trusted ingress. Ensure the ASGI server is configured to trust forwarded client IP headers only from your actual reverse proxy; do not trust arbitrary client-supplied forwarding headers.
+
 ## Data model
 
 - `users`: global user identities and password hashes
