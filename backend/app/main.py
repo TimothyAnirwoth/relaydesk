@@ -1,5 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 
 from app.api.routes.auth import router as auth_router
 from app.api.routes.health import router as health_router
@@ -7,6 +9,7 @@ from app.api.routes.members import router as members_router
 from app.api.routes.public_tickets import router as public_tickets_router
 from app.api.routes.tickets import router as tickets_router
 from app.core.config import settings
+from app.core.rate_limit import limiter
 
 app = FastAPI(
     title=settings.app_name,
@@ -15,6 +18,9 @@ app = FastAPI(
     docs_url="/docs" if settings.environment != "production" else None,
     redoc_url="/redoc" if settings.environment != "production" else None,
 )
+
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 app.add_middleware(
     CORSMiddleware,
