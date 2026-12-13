@@ -6,7 +6,7 @@ async def create_workspace(client: AsyncClient) -> dict:
         "/auth/register",
         json={
             "full_name": "Workspace Owner",
-            "email": "owner@customer-portal.test",
+            "email": "owner.customer@example.com",
             "password": "correct-horse-battery",
             "organization_name": "Customer Portal Workspace",
         },
@@ -93,7 +93,7 @@ async def test_customer_cannot_see_internal_notes(client: AsyncClient) -> None:
     public_id = public.json()["id"]
     access = {"X-Ticket-Access-Token": public.json()["access_token"]}
     await client.post(
-        f"/organizations/{org_id}/tickets/{ticket_id}/messages",
+        f"/organizations/{org_id}/tickets/{public_id}/messages",
         headers=headers,
         json={"body": "Private staff note.", "visibility": "internal"},
     )
