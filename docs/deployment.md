@@ -16,11 +16,11 @@ Copy the template:
 
     cp .env.production.example .env.production
 
-Set unique values for POSTGRES_PASSWORD and AUTH_SECRET_KEY. Generate a cryptographically random signing key, for example with:
+Set unique values for POSTGRES_PASSWORD, AUTH_SECRET_KEY and OUTBOX_ENCRYPTION_KEY. Generate a cryptographically random signing key, for example with:
 
     python -c "import secrets; print(secrets.token_urlsafe(48))"
 
-Use a URL-safe database password because the Compose template builds DATABASE_URL from the credentials. Do not commit .env.production or place secrets in source control.
+Generate OUTBOX_ENCRYPTION_KEY with: python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'. Do not rotate it while encrypted messages remain pending, because the worker needs the same key to decrypt them. Use a URL-safe database password because the Compose template builds DATABASE_URL from the credentials. Do not commit .env.production or place secrets in source control.
 
 Set CORS_ORIGINS to a JSON array containing the exact HTTPS web origin, for example ["https://support.example.com"]. Set FRONTEND_BASE_URL to that same public web origin. Configure SMTP credentials and a verified sender domain. Production configuration forces email verification on and rejects the development JWT secret.
 
