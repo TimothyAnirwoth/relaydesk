@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     smtp_from_email: str = "RelayDesk <no-reply@localhost>"
     smtp_starttls: bool = True
     smtp_use_ssl: bool = False
+    email_poll_interval_seconds: int = Field(default=5, ge=1, le=300)
 
     model_config = SettingsConfigDict(
         env_file=".env",
