@@ -174,3 +174,21 @@ async def test_public_ticket_responses_include_security_headers(client: AsyncCli
     assert response.headers["x-content-type-options"] == "nosniff"
     assert response.headers["x-frame-options"] == "DENY"
     assert response.headers["referrer-policy"] == "no-referrer"
+
+async def test_customer_submission_honeypot_rejects_automated_form_fill(
+    client: AsyncClient,
+) -> None:
+    account = await create_workspace(client)
+    response = await client.post(
+        f"/public/organizations/{account['organization']['slug']}/tickets",
+        json={
+            "requester_name": "Automated Bot",
+            "requester_email": "bot@example.com",
+            "website": "https://spam.example",
+            "subject": "Automated request",
+            "description": "This submission filled the hidden field.",
+        },
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Unable to process request"
