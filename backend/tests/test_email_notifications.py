@@ -1,11 +1,11 @@
-from httpx import AsyncClient
+from sqlalchemy import select
 
-from app.api.routes import public_tickets, tickets
-from app.core import config
-from app.services.email import send_email
+from app.main import app
+from app.models.email_outbox import EmailOutbox
+from app.services.email_outbox import deliver_one_email
 
 
-async def create_account(client: AsyncClient) -> dict:
+async def create_account(client):
     response = await client.post(
         "/auth/register",
         json={
@@ -19,7 +19,7 @@ async def create_account(client: AsyncClient) -> dict:
     return response.json()
 
 
-async def create_public_ticket(client: AsyncClient, slug: str) -> dict:
+async def create_public_ticket(client, slug):
     response = await client.post(
         f"/public/organizations/{slug}/tickets",
         json={
@@ -33,33 +33,25 @@ async def create_public_ticket(client: AsyncClient, slug: str) -> dict:
     return response.json()
 
 
-async def test_new_customer_ticket_notifies_workspace_owner(
-    client: AsyncClient, monkeypatch
-) -> None:
-    sent: list[tuple[str, str, str]] = []
+async def outbox_rows():
+    async with app.state.test_session_factory() as session:
+        result = await session.scalars(select(EmailOutbox).order_by(EmailOutbox.created_at))
+        return list(result.all())
 
-    async def capture_email(recipient: str, subject: str, body: str) -> None:
-        sent.append((recipient, subject, body))
 
-    monkeypatch.setattr(public_tickets, "send_email", capture_email)
+async def test_new_customer_ticket_is_transactionally_queued(client) -> None:
     account = await create_account(client)
     ticket = await create_public_ticket(client, account["organization"]["slug"])
 
-    assert len(sent) == 1
-    assert sent[0][0] == account["user"]["email"]
-    assert "New support request" in sent[0][1]
-    assert ticket["access_token"] not in sent[0][2]
+    rows = await outbox_rows()
+    assert len(rows) == 1
+    assert rows[0].recipient == account["user"]["email"]
+    assert "New support request" in rows[0].subject
+    assert ticket["access_token"] not in rows[0].body
+    assert rows[0].status == "pending"
 
 
-async def test_customer_reply_notifies_workspace_owner(
-    client: AsyncClient, monkeypatch
-) -> None:
-    sent: list[tuple[str, str, str]] = []
-
-    async def capture_email(recipient: str, subject: str, body: str) -> None:
-        sent.append((recipient, subject, body))
-
-    monkeypatch.setattr(public_tickets, "send_email", capture_email)
+async def test_customer_reply_is_queued_for_staff(client) -> None:
     account = await create_account(client)
     ticket = await create_public_ticket(client, account["organization"]["slug"])
     response = await client.post(
@@ -69,49 +61,44 @@ async def test_customer_reply_notifies_workspace_owner(
     )
 
     assert response.status_code == 201
-    assert len(sent) == 2
-    assert sent[-1][0] == account["user"]["email"]
-    assert "Customer replied" in sent[-1][1]
-    assert "I still cannot sign in." in sent[-1][2]
+    rows = await outbox_rows()
+    assert len(rows) == 2
+    assert rows[-1].recipient == account["user"]["email"]
+    assert "Customer replied" in rows[-1].subject
+    assert "I still cannot sign in." in rows[-1].body
 
 
-async def test_only_public_staff_replies_email_the_customer(
-    client: AsyncClient, monkeypatch
-) -> None:
-    sent: list[tuple[str, str, str]] = []
-
-    async def capture_email(recipient: str, subject: str, body: str) -> None:
-        sent.append((recipient, subject, body))
-
-    monkeypatch.setattr(tickets, "send_email", capture_email)
+async def test_only_public_staff_replies_are_queued_for_customer(client) -> None:
     account = await create_account(client)
     ticket = await create_public_ticket(client, account["organization"]["slug"])
     headers = {"Authorization": f"Bearer {account['access_token']}"}
-    base = f"/organizations/{account['organization']['id']}/tickets/{ticket['id']}/messages"
+    endpoint = (
+        f"/organizations/{account['organization']['id']}/tickets/"
+        f"{ticket['id']}/messages"
+    )
 
     internal = await client.post(
-        base, headers=headers, json={"body": "Internal note: investigate logs.", "visibility": "internal"}
+        endpoint,
+        headers=headers,
+        json={"body": "Internal note: investigate logs.", "visibility": "internal"},
     )
     assert internal.status_code == 201
-    assert sent == []
+    assert len(await outbox_rows()) == 1
 
     public = await client.post(
-        base, headers=headers, json={"body": "We are investigating.", "visibility": "public"}
+        endpoint,
+        headers=headers,
+        json={"body": "We are investigating.", "visibility": "public"},
     )
     assert public.status_code == 201
-    assert len(sent) == 1
-    assert sent[0][0] == "customer@example.com"
-    assert "We are investigating." in sent[0][2]
-    assert "Internal note" not in sent[0][2]
+    rows = await outbox_rows()
+    assert len(rows) == 2
+    assert rows[-1].recipient == "customer@example.com"
+    assert "We are investigating." in rows[-1].body
+    assert "Internal note" not in rows[-1].body
 
 
-async def test_ticket_assignment_notifies_assignee(client: AsyncClient, monkeypatch) -> None:
-    sent: list[tuple[str, str, str]] = []
-
-    async def capture_email(recipient: str, subject: str, body: str) -> None:
-        sent.append((recipient, subject, body))
-
-    monkeypatch.setattr(tickets, "send_email", capture_email)
+async def test_ticket_assignment_is_queued_for_assignee(client) -> None:
     account = await create_account(client)
     ticket = await create_public_ticket(client, account["organization"]["slug"])
     response = await client.patch(
@@ -121,11 +108,41 @@ async def test_ticket_assignment_notifies_assignee(client: AsyncClient, monkeypa
     )
 
     assert response.status_code == 200
-    assert len(sent) == 1
-    assert sent[0][0] == account["user"]["email"]
-    assert "assigned to you" in sent[0][1]
+    rows = await outbox_rows()
+    assert len(rows) == 2
+    assert rows[-1].recipient == account["user"]["email"]
+    assert "assigned to you" in rows[-1].subject
 
 
-async def test_email_sender_skips_cleanly_without_smtp_configuration(monkeypatch) -> None:
-    monkeypatch.setattr(config.settings, "smtp_host", "")
-    await send_email("nobody@example.com", "Test notification", "This is a test.")
+async def test_outbox_worker_marks_successful_delivery(client, monkeypatch) -> None:
+    account = await create_account(client)
+    await create_public_ticket(client, account["organization"]["slug"])
+    delivered = []
+
+    async def fake_send(recipient, subject, body):
+        delivered.append((recipient, subject, body))
+
+    monkeypatch.setattr("app.services.email.send_email", fake_send)
+    assert await deliver_one_email(app.state.test_session_factory) is True
+
+    rows = await outbox_rows()
+    assert len(delivered) == 1
+    assert rows[0].status == "sent"
+    assert rows[0].attempts == 1
+    assert rows[0].sent_at is not None
+
+
+async def test_outbox_worker_schedules_retry_after_delivery_failure(client, monkeypatch) -> None:
+    account = await create_account(client)
+    await create_public_ticket(client, account["organization"]["slug"])
+
+    async def fail_send(recipient, subject, body):
+        raise RuntimeError("SMTP unavailable")
+
+    monkeypatch.setattr("app.services.email.send_email", fail_send)
+    assert await deliver_one_email(app.state.test_session_factory) is True
+
+    rows = await outbox_rows()
+    assert rows[0].status == "failed"
+    assert rows[0].attempts == 1
+    assert rows[0].last_error == "SMTP unavailable"
