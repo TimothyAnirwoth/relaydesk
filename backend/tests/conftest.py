@@ -29,6 +29,7 @@ async def client() -> AsyncIterator[AsyncClient]:
             yield session
 
     app.dependency_overrides[get_db_session] = override_db_session
+    app.state.test_session_factory = session_factory
     try:
         async with AsyncClient(
             transport=ASGITransport(app=app),
@@ -37,4 +38,6 @@ async def client() -> AsyncIterator[AsyncClient]:
             yield test_client
     finally:
         app.dependency_overrides.clear()
+        if hasattr(app.state, "test_session_factory"):
+            del app.state.test_session_factory
         await engine.dispose()
