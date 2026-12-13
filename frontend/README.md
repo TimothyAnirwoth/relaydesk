@@ -35,4 +35,12 @@ Invitations and role-management controls remain future milestones. Assignment is
 
 ## Continuous integration
 
-GitHub Actions runs the frontend quality checks when frontend files change. The pipeline installs dependencies, runs the TypeScript compiler, checks ESLint, and creates a production build. See `.github/workflows/frontend-ci.yml` in the repository root.
+GitHub Actions runs the frontend quality checks when frontend files change. The pipeline installs dependencies, runs the TypeScript compiler, checks ESLint, and creates a production build. The combined backend workflow also runs these checks on pushes and pull requests affecting either application. See `.github/workflows/frontend-ci.yml` and `.github/workflows/backend-ci.yml` in the repository root.
+
+Run the same checks locally before opening a pull request:
+
+```bash
+npm run typecheck
+npm run lint
+npm run build
+```
