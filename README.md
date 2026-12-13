@@ -101,10 +101,11 @@ pytest
 4. Only Owners and Admins can assign tickets, and assignees must belong to that organisation.
 5. Internal notes are staff-only; customer-facing message queries return only public messages.
 6. Customer ticket access tokens are random, returned once and stored only as SHA-256 hashes.
-6. Secrets are loaded from environment variables and never committed.
-7. Tenant isolation and authorization are covered by automated tests.
+6. Public ticket creation and customer replies have per-IP rate limits; auth and public ticket responses use no-store caching and security headers.
+7. Secrets are loaded from environment variables and never committed.
+8. Tenant isolation, customer-token access and rate limits are covered by automated tests.
 
-**Deployment warning:** replace the development JWT secret with a long, random secret before deploying. Never use the example secret in production.
+**Deployment warning:** replace the development JWT secret with a long, random secret before deploying. Never use the example secret in production. The current rate limiter uses in-process memory; multi-worker or multi-replica deployments must use shared Redis storage or equivalent rate limiting at a trusted ingress.
 
 ## License
 
