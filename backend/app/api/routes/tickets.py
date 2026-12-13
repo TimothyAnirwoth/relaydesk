@@ -69,6 +69,8 @@ async def create_ticket(
     ticket = Ticket(
         organization_id=organization_id,
         created_by_id=current_user.id,
+        requester_name=None,
+        requester_email=None,
         subject=payload.subject,
         description=payload.description,
         priority=payload.priority,
