@@ -25,7 +25,7 @@ A multi-tenant customer support platform for teams to receive, organise, assign 
 - **Testing:** Pytest, HTTPX, Ruff and GitHub Actions.
 - **Deployment:** Dockerfiles and Docker Compose production configuration.
 
-RelayDesk does not use Supabase. The API owns business rules and authorization; browser-supplied tenant identifiers are never treated as proof of membership.
+The API owns business rules and authorization; browser-supplied tenant identifiers are never treated as proof of membership.
 
 ## Repository layout
 
